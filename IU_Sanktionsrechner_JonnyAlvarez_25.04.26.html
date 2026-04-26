@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LSPD – I.U. Sanktionsgenerator</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0c0f;--panel:#0f1217;--panel2:#13171e;--border:#1e2530;
+    --accent:#1a6fb5;--accent2:#e8a020;--green:#1e8c4a;
+    --text:#c8d0dc;--dim:#5a6577;--bright:#eaf0fa;
+    --mono:'Share Tech Mono',monospace;--head:'Orbitron',sans-serif;--body:'Rajdhani',sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:15px;min-height:100vh;display:flex;flex-direction:column;}
+
+  header{background:var(--panel);border-bottom:1px solid var(--border);padding:16px 28px;display:flex;align-items:center;gap:14px;flex-shrink:0;}
+  .badge{background:var(--accent);color:#fff;font-family:var(--head);font-size:10px;letter-spacing:2px;padding:4px 10px;border-radius:2px;}
+  header h1{font-family:var(--head);font-size:15px;font-weight:700;letter-spacing:3px;color:var(--bright);}
+  header span{font-family:var(--mono);font-size:10px;color:var(--dim);margin-left:auto;}
+
+  .app{display:grid;grid-template-columns:430px 5px 1fr;flex:1;overflow:hidden;height:calc(100vh - 57px);}
+
+  /* LEFT */
+  .left{background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+  .sec{font-family:var(--head);font-size:9px;letter-spacing:3px;color:var(--accent2);padding:12px 18px 9px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:7px;flex-shrink:0;}
+  .sec::before{content:'';width:3px;height:11px;background:var(--accent2);border-radius:1px;display:inline-block;}
+
+  .identity{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:9px;flex-shrink:0;}
+  .field{display:flex;flex-direction:column;gap:3px;}
+  label{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase;}
+  input,select{background:var(--panel2);border:1px solid var(--border);border-radius:3px;color:var(--bright);font-family:var(--mono);font-size:12px;padding:7px 11px;outline:none;transition:border-color .2s;width:100%;}
+  input:focus,select:focus{border-color:var(--accent);}
+  select option{background:var(--panel2);}
+
+  .selcount{font-family:var(--mono);font-size:10px;color:var(--dim);padding:5px 18px;background:var(--panel2);border-bottom:1px solid var(--border);flex-shrink:0;}
+  .selcount span{color:var(--accent2);}
+
+  .search-wrap{padding:8px 18px;border-bottom:1px solid var(--border);flex-shrink:0;position:relative;}
+  .search-wrap input{width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:3px;color:var(--bright);font-family:var(--mono);font-size:12px;padding:7px 32px 7px 11px;outline:none;transition:border-color .2s;}
+  .search-wrap input:focus{border-color:var(--accent);}
+  .search-wrap .s-icon{position:absolute;right:26px;top:50%;transform:translateY(-50%);color:var(--dim);font-size:13px;pointer-events:none;}
+  .search-wrap .s-clear{position:absolute;right:26px;top:50%;transform:translateY(-50%);color:var(--dim);font-size:14px;cursor:pointer;background:none;border:none;padding:0;line-height:1;display:none;}
+  .search-wrap .s-clear:hover{color:var(--bright);}
+  .no-results{font-family:var(--mono);font-size:11px;color:var(--dim);padding:18px;text-align:center;}
+
+  .vlist{flex:1;overflow-y:auto;padding:6px 0;}
+  .vlist::-webkit-scrollbar{width:4px;}
+  .vlist::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+  /* RESIZE HANDLE */
+  .resize-handle{width:5px;background:transparent;cursor:col-resize;flex-shrink:0;transition:background .15s;position:relative;z-index:10;}
+  .resize-handle:hover,.resize-handle.dragging{background:var(--accent);}
+  .resize-handle::after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);height:40px;width:3px;border-radius:2px;background:var(--border);}
+  .resize-handle:hover::after,.resize-handle.dragging::after{background:var(--accent);}
+
+  .cath{font-family:var(--head);font-size:8px;letter-spacing:2px;color:var(--accent);padding:9px 18px 5px;display:flex;align-items:center;gap:7px;}
+  .cath::after{content:'';flex:1;height:1px;background:var(--border);}
+
+  .vitem{display:flex;align-items:flex-start;gap:9px;padding:6px 18px;cursor:pointer;transition:background .15s;border-left:3px solid transparent;}
+  .vitem:hover{background:rgba(26,111,181,.06);}
+  .vitem.sel{background:rgba(26,111,181,.12);border-left-color:var(--accent);}
+  .vcheck{width:13px;height:13px;border:1px solid var(--border);border-radius:2px;background:var(--panel2);flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;transition:all .15s;}
+  .vitem.sel .vcheck{background:var(--accent);border-color:var(--accent);}
+  .vcheck::after{content:'✓';color:#fff;font-size:9px;display:none;}
+  .vitem.sel .vcheck::after{display:block;}
+  .vinfo{flex:1;min-width:0;}
+  .vnum{font-family:var(--mono);font-size:11px;color:var(--accent2);margin-bottom:1px;}
+  .vtxt{font-size:13px;color:var(--text);line-height:1.45;}
+  .vpen{font-family:var(--mono);font-size:11px;color:var(--dim);margin-top:2px;}
+
+  .actions{padding:12px 18px;border-top:1px solid var(--border);display:flex;gap:9px;flex-shrink:0;}
+  .btn{flex:1;padding:9px;border:none;border-radius:3px;font-family:var(--head);font-size:10px;letter-spacing:2px;cursor:pointer;transition:all .2s;text-transform:uppercase;}
+  .btn-p{background:var(--accent);color:#fff;}
+  .btn-p:hover{background:#1f82d4;}
+  .btn-s{background:var(--panel2);color:var(--dim);border:1px solid var(--border);}
+  .btn-s:hover{color:var(--text);border-color:var(--dim);}
+
+  /* RIGHT */
+  .right{background:var(--bg);display:flex;flex-direction:column;overflow:hidden;}
+  .prev-head{padding:12px 26px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+  .prev-title{font-family:var(--head);font-size:9px;letter-spacing:3px;color:var(--accent2);display:flex;align-items:center;gap:7px;}
+  .prev-title::before{content:'';width:3px;height:11px;background:var(--accent2);border-radius:1px;display:inline-block;}
+  .cbtn{background:var(--panel);border:1px solid var(--border);color:var(--dim);padding:6px 14px;border-radius:3px;font-family:var(--head);font-size:9px;letter-spacing:2px;cursor:pointer;transition:all .2s;text-transform:uppercase;}
+  .cbtn:hover{color:var(--bright);border-color:var(--accent);}
+  .cbtn.ok{color:var(--green);border-color:var(--green);}
+
+  /* PENALTY PANEL */
+  .pen-panel{padding:14px 26px;border-bottom:1px solid var(--border);display:none;flex-direction:column;gap:10px;background:var(--panel);flex-shrink:0;}
+  .pen-panel.show{display:flex;}
+  .pen-row{display:flex;gap:10px;flex-wrap:wrap;}
+  .pen-group{display:flex;flex-direction:column;gap:4px;flex:1;min-width:160px;}
+  .pen-group label{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase;}
+
+  .prev-body{flex:1;overflow-y:auto;padding:26px;display:flex;align-items:flex-start;justify-content:center;}
+  .prev-body::-webkit-scrollbar{width:4px;}
+  .prev-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+  /* OUTPUT BOX */
+  .out-box{background:var(--panel);border:1px solid var(--border);border-radius:5px;padding:22px 24px;width:100%;max-width:680px;font-family:var(--mono);font-size:13px;line-height:1.8;color:var(--bright);white-space:pre-wrap;word-break:break-word;}
+
+  .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:12px;color:var(--dim);}
+  .empty-icon{font-size:38px;opacity:.3;}
+  .empty p{font-family:var(--mono);font-size:11px;letter-spacing:1px;}
+
+  /* SETTINGS */
+  .set-btn{background:none;border:1px solid var(--border);color:var(--dim);padding:5px 12px;border-radius:3px;font-family:var(--head);font-size:9px;letter-spacing:2px;cursor:pointer;transition:all .2s;text-transform:uppercase;}
+  .set-btn:hover{color:var(--bright);border-color:var(--accent);}
+  .set-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100;align-items:center;justify-content:center;}
+  .set-overlay.open{display:flex;}
+  .set-modal{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:26px;width:430px;display:flex;flex-direction:column;gap:18px;max-height:90vh;overflow-y:auto;}
+  .set-modal h2{font-family:var(--head);font-size:11px;letter-spacing:3px;color:var(--bright);}
+  .set-sec{display:flex;flex-direction:column;gap:7px;}
+  .set-sec>label{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase;}
+  .set-row{display:flex;gap:7px;flex-wrap:wrap;}
+  .theme-btn{padding:6px 12px;border-radius:3px;border:2px solid transparent;font-family:var(--mono);font-size:11px;cursor:pointer;transition:all .2s;flex:1;text-align:center;}
+  .theme-btn.active,.theme-btn:hover{border-color:var(--accent2)!important;}
+  .font-btn{padding:6px 10px;border-radius:3px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:12px;cursor:pointer;transition:all .2s;flex:1;text-align:center;}
+  .font-btn.active{border-color:var(--accent2);color:var(--accent2);}
+  .size-row{display:flex;align-items:center;gap:10px;}
+  .size-row input[type=range]{flex:1;accent-color:var(--accent);}
+  .size-val{font-family:var(--mono);font-size:11px;color:var(--accent2);min-width:32px;text-align:right;}
+  .accent-row{display:flex;gap:9px;flex-wrap:wrap;}
+  .accent-dot{width:26px;height:26px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:all .2s;}
+  .accent-dot.active{border-color:white;transform:scale(1.15);}
+  .set-close{align-self:stretch;background:var(--accent);color:#fff;border:none;border-radius:3px;padding:9px;font-family:var(--head);font-size:10px;letter-spacing:2px;cursor:pointer;transition:background .2s;text-transform:uppercase;}
+  .set-close:hover{background:#1f82d4;}
+</style>
+</head>
+<body>
+<header>
+  <div class="badge">I.U.</div>
+  <h1>SANKTIONSGENERATOR</h1>
+  <span style="font-family:var(--mono);font-size:10px;color:var(--dim);margin-left:auto;">Made by Jonny Alvarez | 276174 · Stand: 25.04.2026 · Keine Haftung für falsche Ausgabe</span>
+  <span style="font-family:var(--mono);font-size:10px;color:var(--dim);"></span>
+  <span style="font-family:var(--mono);font-size:10px;color:var(--dim);"></span>
+  <button class="set-btn" onclick="document.getElementById('setOverlay').classList.add('open')">Design</button>
+</header>
+
+<!-- SETTINGS OVERLAY -->
+<div class="set-overlay" id="setOverlay" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="set-modal">
+    <h2>⚙ DESIGN-EINSTELLUNGEN</h2>
+
+    <div class="set-sec">
+      <label>Farbschema</label>
+      <div class="set-row">
+        <div class="theme-btn active" style="background:#0f1217;color:#c8d0dc;border-color:#1e2530;" onclick="setTheme('dark',this)">Dark</div>
+        <div class="theme-btn" style="background:#1a1a2e;color:#a0b4d0;border-color:#16213e;" onclick="setTheme('navy',this)">Navy</div>
+        <div class="theme-btn" style="background:#1a0a0a;color:#d0b4b4;border-color:#2e1515;" onclick="setTheme('redark',this)">Rot</div>
+        <div class="theme-btn" style="background:#0a1a0a;color:#b4d0b4;border-color:#152e15;" onclick="setTheme('greenark',this)">Grün</div>
+        <div class="theme-btn" style="background:#f0f2f5;color:#1a1a1a;border-color:#d0d0d0;" onclick="setTheme('light',this)">Light</div>
+      </div>
+    </div>
+
+    <div class="set-sec">
+      <label>Akzentfarbe</label>
+      <div class="accent-row">
+        <div class="accent-dot active" style="background:#1a6fb5;" onclick="setAccent('#1a6fb5','#e8a020',this)" title="Blau"></div>
+        <div class="accent-dot" style="background:#c0392b;" onclick="setAccent('#c0392b','#e8a020',this)" title="Rot"></div>
+        <div class="accent-dot" style="background:#1e8c4a;" onclick="setAccent('#1e8c4a','#e8c020',this)" title="Grün"></div>
+        <div class="accent-dot" style="background:#8e44ad;" onclick="setAccent('#8e44ad','#e8a020',this)" title="Lila"></div>
+        <div class="accent-dot" style="background:#d35400;" onclick="setAccent('#d35400','#f0c040',this)" title="Orange"></div>
+        <div class="accent-dot" style="background:#e8a020;" onclick="setAccent('#e8a020','#1a6fb5',this)" title="Gold"></div>
+        <div class="accent-dot" style="background:#16a085;" onclick="setAccent('#16a085','#f0c040',this)" title="Türkis"></div>
+      </div>
+    </div>
+
+    <button class="set-close" onclick="document.getElementById('setOverlay').classList.remove('open')">Schließen</button>
+  </div>
+</div>
+
+<div class="app">
+  <!-- LEFT -->
+  <div class="left" id="leftPanel">
+    <div class="sec">Identität</div>
+    <div class="identity">
+      <div class="field">
+        <label>Mitarbeiter Discord-ID</label>
+        <input type="text" id="pingInput" placeholder="z.B. 1220725341396664383" />
+      </div>
+      <div class="field">
+        <label>Dein Name</label>
+        <input type="text" id="nameInput" placeholder="Vorname Nachname" />
+      </div>
+      <div class="field">
+        <label>Interner Rang</label>
+        <select id="rankSelect">
+          <option value="">– Rang wählen –</option>
+          <option>Director of I.U.</option>
+          <option>Dep. Director of I.U.</option>
+          <option>I.U. Commander</option>
+          <option>I.U. Senior Investigator</option>
+          <option>I.U. Investigator</option>
+          <option>I.U. Recruit</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Zusätzliche Rolle (optional)</label>
+        <input type="text" id="roleInput" placeholder="z.B. Organisationsanwalt LSPD" />
+      </div>
+    </div>
+
+    <div class="sec">Verstöße auswählen</div>
+    <div class="search-wrap">
+      <input type="text" id="searchInput" placeholder="Suchen … (§-Nr. oder Text)" oninput="filterList()" />
+      <span class="s-icon" id="sIcon">🔍</span>
+      <button class="s-clear" id="sClear" onclick="clearSearch()">✕</button>
+    </div>
+    <div class="selcount" id="selCount">Ausgewählt: <span>0</span> Verstöße</div>
+    <div class="vlist" id="vlist"></div>
+
+    <div class="actions">
+      <button class="btn btn-s" onclick="clearAll()">Zurücksetzen</button>
+      <button class="btn btn-p" onclick="openPenalty()">Weiter →</button>
+    </div>
+  </div><!-- end left -->
+
+  <div class="resize-handle" id="resizeHandle" title="Ziehen zum Vergrößern/Verkleinern"></div>
+
+  <!-- RIGHT -->
+  <div class="right">
+    <div class="prev-head">
+      <div class="prev-title">Vorschau</div>
+      <button class="cbtn" id="copyBtn" onclick="copyMsg()">Kopieren</button>
+    </div>
+
+    <!-- PENALTY SELECTOR -->
+    <div class="pen-panel" id="penPanel">
+      <div class="pen-row" id="penRows"></div>
+      <div style="display:flex;gap:9px;">
+        <button class="btn btn-s" style="flex:0 0 auto;padding:8px 18px;" onclick="closePenalty()">← Zurück</button>
+        <button class="btn btn-p" onclick="generate()">Sanktion generieren</button>
+      </div>
+    </div>
+
+    <div class="prev-body" id="prevBody">
+      <div class="empty">
+        <div class="empty-icon">⚖</div>
+        <p>Verstöße auswählen und generieren</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── KATALOG (exakt nach PDF v2) ─────────────────────────────────────────────
+const V = [
+  // 1. Zwischenmenschlicher Umgang
+  {cat:"1. Zwischenmenschlicher Umgang",num:"§1.0",text:"Respektloses Verhalten gegenüber anderen Kollegen oder externen Personen",hl:60,ng:3,money:100000,lobby:60,strike:true,fire:true},
+  {cat:"1. Zwischenmenschlicher Umgang",num:"§1.1",text:"Missachtung von Anweisungen von Ranghöheren oder Einsatzleitung / Diskutieren / Nicht einhalten der Meldekette",hl:60,ng:3,money:100000,lobby:60,strike:true,fire:false},
+  {cat:"1. Zwischenmenschlicher Umgang",num:"§1.2",text:"Fragen nach Beförderung",uprank:7,strike:false,fire:false},
+  {cat:"1. Zwischenmenschlicher Umgang",num:"§1.3",text:"Namensänderung ohne Bekanntmachung und Bestätigung (Meldung an die Personalabteilung nötig)",money:100000,strike:true,fire:false},
+  {cat:"1. Zwischenmenschlicher Umgang",num:"§1.4",text:"Mobbing / Diskriminierung / Sex. Belästigung",strike:true,fire:true},
+  {cat:"1. Zwischenmenschlicher Umgang",num:"§1.5",text:"Lästern / Üble-Nachrede ggü. Kollegen",hl:60,ng:3,money:100000,strike:true,fire:true},
+  {cat:"1. Zwischenmenschlicher Umgang",num:"§1.6",text:"Nicht Erscheinen zu Gesprächen / Ausbildungsterminen / Pflichtaufstellung (Ohne Abmeldung)",ng:3,uprank:7,money:100000,strike:false,fire:false},
+  {cat:"1. Zwischenmenschlicher Umgang",num:"§1.7",text:"Stören von Privatgesprächen / bei Kontrollen oder Einsätzen",hl:30,ng:2,money:100000,lobby:30,strike:true,fire:false},
+  {cat:"1. Zwischenmenschlicher Umgang",num:"§1.8",text:"Schlechtreden von anderen staatl. Organisationen",hl:60,ng:3,money:100000,lobby:60,strike:true,fire:true},
+  {cat:"1. Zwischenmenschlicher Umgang",num:"§1.9",text:"Falsches Parken / Halten auf / am PD (Dienstfahrzeuge)",hl:30,ng:3,money:100000,lobby:30,strike:false,fire:false},
+  {cat:"1. Zwischenmenschlicher Umgang",num:"§1.10",text:"Fragen nach Ausbildungen bei der TD",uprank:7,strike:false,fire:false},
+  {cat:"1. Zwischenmenschlicher Umgang",num:"§1.11",text:"Unangemessenes Verhalten im Funk/Chat etc.",hl:60,ng:3,money:100000,lobby:60,strike:true,fire:false},
+  // 2. Dienstvergehen
+  {cat:"2. Dienstvergehen",num:"§2.0",text:"Entzug von Lizenzen ohne Grund oder Verhältnismäßigkeit",hl:60,ng:3,money:100000,lobby:60,strike:true,fire:false},
+  {cat:"2. Dienstvergehen",num:"§2.1",text:"Dienstpflicht missachtet (Wach aber nicht im Dienst) ohne Abmeldung",hl:60,ng:3,money:100000,lobby:60,strike:true,fire:false},
+  {cat:"2. Dienstvergehen",num:"§2.2",text:"Falsches Ausstellen von Bußgeldern / Fahndungsstufen (siehe Bußgeldkatalog)",hl:60,ng:3,money:100000,lobby:60,strike:true,fire:true},
+  {cat:"2. Dienstvergehen",num:"§2.3",text:"Nicht bilden einer Streife trotz Aufenthalt mehrerer Beamten auf dem Gelände (ausgenommen: Abteilungsarbeit)",money:100000,lobby:30,strike:false,fire:false},
+  {cat:"2. Dienstvergehen",num:"§2.4",text:"Mitnahme von Zivilisten in Dienstfahrzeugen (ausnahme: Geiseln)",hl:60,ng:3,money:100000,lobby:60,strike:true,fire:false},
+  {cat:"2. Dienstvergehen",num:"§2.5",text:"Durchsuchen von Fahrzeugen oder Personen ohne Begründung / Verdacht",ng:2,money:100000,strike:false,fire:false},
+  {cat:"2. Dienstvergehen",num:"§2.6",text:"Das befahren des Ghettos ohne Berechtigung / Spezialbeamten",hl:60,ng:3,money:100000,lobby:60,strike:true,fire:false},
+  {cat:"2. Dienstvergehen",num:"§2.7",text:"Unnötiges Tazern, Tackeln, Schießen auf / von Beamten, Zivilisten, PD Gelände sowie außerhalb",special:"Suspendierung bis zum Folge Tag 4:00Uhr",strike:false,fire:false},
+  {cat:"2. Dienstvergehen",num:"§2.8",text:"Schlafen auf dem LSPD Gelände / AFK boten auf dem LSPD Gelände",money:50000,strike:true,fire:true,strikeMaybe:true},
+  {cat:"2. Dienstvergehen",num:"§2.9",text:"Festnahme von Personen ohne Begründung / Verdacht",hl:30,ng:2,money:100000,lobby:30,strike:true,fire:true},
+  {cat:"2. Dienstvergehen",num:"§2.10",text:"Maskierte Officer mit dem Namen ansprechen",hl:60,ng:3,money:100000,lobby:60,strike:true,fire:false},
+  {cat:"2. Dienstvergehen",num:"§2.11",text:"Crossstreife fahren ohne Genehmigung / entsprechenden Rang",hl:60,ng:3,money:100000,lobby:60,strike:true,fire:false},
+  {cat:"2. Dienstvergehen",num:"§2.12",text:"Überschüssige Waffengewalt gegenüber unbewaffenten",hl:60,ng:3,money:100000,lobby:60,strike:true,fire:true},
+  {cat:"2. Dienstvergehen",num:"§2.13",text:"Nicht schließen von Türen und Toren am LSPD",money:50000,strike:false,fire:false},
+  {cat:"2. Dienstvergehen",num:"§2.14",text:"Nicht erscheinen zu Pflichtevents ohne Abmeldung",ng:2,money:100000,strike:true,fire:false},
+  {cat:"2. Dienstvergehen",num:"§2.15",text:"Grundlose Vergabe von Einzelhaft",hl:30,ng:2,money:100000,lobby:30,strike:true,fire:true},
+  {cat:"2. Dienstvergehen",num:"§2.16",text:"Das Betreten des Casinos ist im Dienst verboten! Ausnahme: die Leaderschaft genehmigt es!",hl:30,ng:2,money:100000,lobby:30,strike:true,fire:false},
+  {cat:"2. Dienstvergehen",num:"§2.17",text:"Beamte müssen jegliche Arbeit bei Globals abbrechen (ausgenommen: TV Abtransport, Bewerbungsgespräch, Ausbildung, IU-Gespräche)",hl:60,ng:2,money:100000,lobby:60,strike:true,fire:false},
+  {cat:"2. Dienstvergehen",num:"§2.18",text:"Ein Beamter darf ab Rang Corporal allein auf Streife fahren – Rookies / wartende Officer MÜSSEN mitgenommen werden",hl:60,ng:3,money:100000,lobby:60,strike:true,fire:false},
+  {cat:"2. Dienstvergehen",num:"§2.19",text:"Willkürliches Aussenden einer Stoppaufforderung oder Motorblockers auf Kollegen",hl:60,ng:3,money:100000,lobby:60,strike:true,fire:false},
+  {cat:"2. Dienstvergehen",num:"§2.20",text:"Undercover gehen ohne Genehmigung der IU",hl:60,ng:2,money:100000,lobby:60,strike:true,fire:false},
+  {cat:"2. Dienstvergehen",num:"§2.22",text:"Entlassung aus der Abteilung mit 3 Internen Strikes",special:"Allgemeine Abteilungssperre für 7 Tage",strike:true,fire:false},
+  {cat:"2. Dienstvergehen",num:"§2.23",text:"Nicht anfahren von Lokal und Globals",hl:60,ng:3,money:100000,lobby:60,strike:true,fire:false},
+  {cat:"2. Dienstvergehen",num:"§2.24",text:"Alleine Streife fahren ohne Befugnisse (Ausnahme: 11-99, Global, Local, Shopraub, FZ Raid anfahren)",hl:30,ng:2,money:50000,lobby:30,strike:false,fire:false},
+  // 3. Funk
+  {cat:"3. Funk-, Disziplin- & Leitstellenvergehen",num:"§3.0",text:"Ein Officer hat sicherzustellen, dass er wichtige Funksprüche mitbekommt – Haftung ganze Streife",hl:60,ng:2,money:100000,lobby:60,strike:true,fire:false},
+  {cat:"3. Funk-, Disziplin- & Leitstellenvergehen",num:"§3.1",text:"Beschwerden über Mitarbeiter sind der Leaderschaft oder der Personalabteilung mitzuteilen, nicht über den Funk / T-Funk",hl:60,ng:2,money:100000,lobby:60,strike:true,fire:false},
+  {cat:"3. Funk-, Disziplin- & Leitstellenvergehen",num:"§3.2",text:"Nicht nutzen der Leitstelle / Eintragung sowie Austragung vergessen",money:10000,strike:false,fire:false},
+  {cat:"3. Funk-, Disziplin- & Leitstellenvergehen",num:"§3.3",text:"Nutzung des Sprachfunks außerhalb des Dienstes",hl:30,ng:1,money:50000,lobby:30,strike:false,fire:false},
+  {cat:"3. Funk-, Disziplin- & Leitstellenvergehen",num:"§3.4",text:"(Wiederholter) Verstoß gegen die Befehlskette",hl:60,ng:2,money:100000,lobby:60,strike:true,fire:false},
+  {cat:"3. Funk-, Disziplin- & Leitstellenvergehen",num:"§3.5",text:"Brüllen, Schreien, unangemessene Lautstärke im Funk / Nichteinhaltung der Funkdisziplin",ng:4,money:100000,strike:true,fire:false},
+  {cat:"3. Funk-, Disziplin- & Leitstellenvergehen",num:"§3.6",text:"Die Leitstelle ist die höchste Instanz – Missachtung von Anweisungen der Leitstelle",hl:60,ng:2,money:100000,lobby:60,strike:true,fire:false},
+  {cat:"3. Funk-, Disziplin- & Leitstellenvergehen",num:"§3.7",text:"Funkkonversationen sind nicht zu unterbrechen, Ausnahme: ein 11-99 oder 10-80 wird durchgegeben",hl:30,ng:1,money:50000,lobby:30,strike:false,fire:false},
+  {cat:"3. Funk-, Disziplin- & Leitstellenvergehen",num:"§3.8",text:"Nicht Durchfunken bei Notrufen / Fahrzeugdiebstählen / Hauseinbrüchen",hl:30,ng:1,money:50000,lobby:30,strike:false,fire:false},
+  {cat:"3. Funk-, Disziplin- & Leitstellenvergehen",num:"§3.9",text:"Mutwilliges Zerstören der LST / Fehler stehen lassen ohne einen Docs Techniker in Kenntnis setzen",hl:60,ng:4,money:100000,lobby:60,strike:true,fire:false},
+  // 4. Ausrüstung
+  {cat:"4. Ausrüstung, Kleidung & Fahrzeuge",num:"§4.0",text:"Verstoß gegen die Kleider/Waffen/Fahrzeugordnung",hl:60,ng:3,money:100000,lobby:60,strike:true,fire:false},
+  {cat:"4. Ausrüstung, Kleidung & Fahrzeuge",num:"§4.1",text:"Es dürfen nur Seriöse/Realistische Accessoires/Brillen/Handschuhe/Schultertiere etc. benutzt werden",hl:30,ng:1,money:50000,lobby:30,strike:false,fire:false},
+  {cat:"4. Ausrüstung, Kleidung & Fahrzeuge",num:"§4.2",text:"Das Nutzen von Einsatzmitteln ohne gültige Ausbildung (z.B. Overwatch)",hl:60,ng:2,money:100000,lobby:60,strike:false,fire:false},
+  {cat:"4. Ausrüstung, Kleidung & Fahrzeuge",num:"§4.3",text:"Stehen lassen von Fahrzeugen / nicht betanken oder reparieren von Fahrzeugen nach dem Dienst",hl:60,ng:2,money:100000,lobby:60,strike:false,fire:false},
+  {cat:"4. Ausrüstung, Kleidung & Fahrzeuge",num:"§4.4",text:"Nicht entfernen von Absicherungen (Barrikaden, Absperrbänder)",hl:30,ng:1,money:50000,lobby:30,strike:false,fire:false},
+  {cat:"4. Ausrüstung, Kleidung & Fahrzeuge",num:"§4.5",text:"Im Dienst ohne gültigen Waffenschein",hl:30,ng:1,money:100000,lobby:30,strike:false,fire:false},
+  {cat:"4. Ausrüstung, Kleidung & Fahrzeuge",num:"§4.6",text:"Entsorgung von Waffen, Munition, Westen und Masken der Organisation außerhalb des Lagers",hl:60,ng:4,money:100000,lobby:60,strike:true,fire:true},
+  // 5. Einsatz
+  {cat:"5. Einsatzvergehen",num:"§5.2",text:"Betreten von Grundstücken ohne Durchsuchungsbefehl ist verboten, ausgenommen es ist Gefahr im Vollzug / Straftatbestand",hl:60,ng:3,money:75000,strike:false,fire:false},
+  {cat:"5. Einsatzvergehen",num:"§5.3",text:"Anstiftung zu einem internen Regelverstoß",money:100000,strike:true,fire:true},
+  {cat:"5. Einsatzvergehen",num:"§5.5",text:"Vom Konvoi / Einsatz entfernen ohne Genehmigung",hl:60,ng:2,money:75000,strike:true,fire:false},
+  {cat:"5. Einsatzvergehen",num:"§5.6",text:"Tanzen / unangemessenes Verhalten / reden bei Einsätzen / Aufstellungen / Events",hl:60,ng:2,money:75000,strike:true,fire:false},
+  // 6. Schwerwiegend
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.0",text:"Diffamieren des LSPD im Dienst sowie außer Dienst",ng:5,uprank:14,money:100000,strike:true,fire:true},
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.1",text:"Nicht ausweisen gegenüber Beamten oder in einer polizeilichen Maßnahme",ng:5,money:100000,strike:true,fire:false},
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.2",text:"Nicht erfüllen von Strafen innerhalb von 48 Stunden (Zahlen von Bußgeldern, Humane Labs Dienst, NG Runden)",strike:true,fire:true},
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.3",text:"Das Entfernen von Fahndungsleveln ist erst ab dem Rang Senior Officer gestattet",money:100000,strike:true,fire:false},
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.4",text:"Fahndungslevel entfernt ohne Zeugenaussage oder Systemfehler (Verhaftung z.B. nicht möglich -> Akte neu ausstellen)",money:100000,strike:true,fire:false},
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.5",text:"Betreten / Gaffen / Aufenthalt bei Einsatzstellen außerhalb des Dienstes",money:100000,strike:true,fire:false},
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.6",text:"Erklärung / Anweisung geben wie man eine Akte löscht / bereinigt",money:100000,strike:true,fire:true},
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.7",text:"Tragen von Dienstwaffen/Gegenständen/illegalen Waffen außerhalb des Dienstes",money:100000,strike:true,fire:true},
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.8",text:"Handel/Verkauf/Weitergabe von dienstlichen Gegenständen/Waffen/Warehousing",strike:true,fire:false},
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.9",text:"Korruption",strike:true,fire:false},
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.10",text:"Willkürliches Ausstellen von Strafen",money:100000,strike:true,fire:true},
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.11",text:"Rassismus / Sexismus",strike:true,fire:false},
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.12",text:"Missbrauch von Dienstrechten",money:100000,strike:true,fire:true},
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.13",text:"Datenschutzverletzung",strike:true,fire:true},
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.14",text:"Bewerbung bei einer anderen Organisation ohne vorheriger Absprache mit der HR-Leitung / Leaderschaft",strike:true,fire:false},
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.15",text:"Verlassen des LSPD D-Funks ohne Absprache",strike:true,fire:false},
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.16",text:"Unabgemeldetes Fehlen + 4 Tage",special:"Suspendierung bis zur Wiedereinkehr, -1 Rang pro inaktiver Woche",strike:false,fire:false},
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.17",text:"Selbstkündigung aufgrund von Stickeralbum (Battlepassaufgaben)",strike:true,fire:true},
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.18",text:"Missachtung externer Regelungen",hl:60,ng:2,uprank:7,money:100000,lobby:60,strike:true,fire:true},
+  {cat:"6. Schwerwiegende Vergehen",num:"§6.19",text:"Fehlende Bodycam bei Verhaftungen, Verlesen der Rechte und Inhaftierungen",hl:60,ng:3,uprank:7,money:100000,strike:true,fire:true},
+  // 7. Sonstiges
+  {cat:"7. Sonstige Vergehen",num:"§5.17",text:"Sonstiges Vergehen (Variabel)",hl:60,ng:2,uprank:7,money:100000,lobby:60,strike:true,fire:true},
+];
+
+let sel = new Set();
+let plainOut = '';
+
+// ── HELPERS ─────────────────────────────────────────────────────────────────
+function penShort(v) {
+  if(v.special) return v.special;
+  const p=[];
+  if(v.hl) p.push(`max.${v.hl}min HL`);
+  if(v.ng) p.push(`max.${v.ng}x NG`);
+  if(v.uprank) p.push(`${v.uprank}T Uprank`);
+  if(v.money) p.push(`max.$${v.money.toLocaleString('de-DE')}`);
+  if(v.lobby) p.push(`max.${v.lobby}min Lobby`);
+  if(v.strike) p.push('Strike');
+  if(v.fire) p.push('Kündigung');
+  return p.join(' · ')||'–';
+}
+
+function moneySteps(max) {
+  // produce clean steps from 10% to 100% of max
+  const steps=[];
+  const pcts=[0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1.0];
+  pcts.forEach(p=>{
+    const v=Math.round(max*p/1000)*1000;
+    if(v>0&&!steps.includes(v)) steps.push(v);
+  });
+  return steps;
+}
+
+function stepsHL(max){const out=[];for(let i=10;i<=max;i+=10)out.push(i);return out;}
+function stepsNG(max){const out=[];for(let i=1;i<=max;i++)out.push(i);return out;}
+
+// ── BUILD LIST ───────────────────────────────────────────────────────────────
+function buildList() {
+  const wrap=document.getElementById('vlist');
+  wrap.innerHTML='';
+  [...new Set(V.map(v=>v.cat))].forEach(cat=>{
+    const h=document.createElement('div');
+    h.className='cath';h.textContent=cat;wrap.appendChild(h);
+    V.filter(v=>v.cat===cat).forEach(v=>{
+      const idx=V.indexOf(v);
+      const el=document.createElement('div');
+      el.className='vitem';
+      el.innerHTML=`<div class="vcheck"></div><div class="vinfo"><div class="vnum">${v.num}</div><div class="vtxt">${v.text}</div><div class="vpen">${penShort(v)}</div></div>`;
+      el.onclick=()=>{
+        if(sel.has(idx)){sel.delete(idx);el.classList.remove('sel');}
+        else{sel.add(idx);el.classList.add('sel');}
+        document.querySelector('#selCount span').textContent=sel.size;
+      };
+      wrap.appendChild(el);
+    });
+  });
+}
+
+// ── PENALTY PANEL ────────────────────────────────────────────────────────────
+function openPenalty() {
+  if(sel.size===0){alert('Bitte mindestens einen Verstoß auswählen.');return;}
+  const selV=[...sel].map(i=>V[i]);
+  const panel=document.getElementById('penPanel');
+  const rows=document.getElementById('penRows');
+  rows.innerHTML='';
+
+  // collect max values across all selected violations
+  let hlMax=0,ngMax=0,lobMax=0,moneyMax=0;
+  let hasHL=false,hasNG=false,hasLob=false,hasMoney=false,hasStrike=false,hasFire=false;
+  selV.forEach(v=>{
+    if(v.special) return;
+    if(v.hl){hasHL=true;hlMax=Math.max(hlMax,v.hl);}
+    if(v.ng){hasNG=true;ngMax=Math.max(ngMax,v.ng);}
+    if(v.lobby){hasLob=true;lobMax=Math.max(lobMax,v.lobby);}
+    if(v.money){hasMoney=true;moneyMax=Math.max(moneyMax,v.money);}
+    if(v.strike)hasStrike=true;
+    if(v.fire)hasFire=true;
+  });
+
+  // Helper to build select
+  function mkSel(id,opts,unit,noneLabel){
+    const g=document.createElement('div');
+    g.className='pen-group';
+    g.innerHTML=`<label>${unit}</label>`;
+    const s=document.createElement('select');
+    s.id=id;
+    s.innerHTML=`<option value="">– ${noneLabel} –</option>`;
+    opts.forEach(o=>{
+      const opt=document.createElement('option');
+      opt.value=o;opt.textContent=o;s.appendChild(opt);
+    });
+    g.appendChild(s);rows.appendChild(g);
+  }
+
+  if(hasHL)  mkSel('selHL', stepsHL(hlMax).map(v=>v+'min Humane Labs'), 'Humane Labs', 'keine');
+  if(hasNG)  mkSel('selNG', stepsNG(ngMax).map(v=>v+'x NG-Runden'), 'NG-Runden', 'keine');
+  if(hasLob) mkSel('selLob', stepsHL(lobMax).map(v=>v+'min Lobbyarbeit'), 'Lobbyarbeit', 'keine');
+  if(hasMoney) mkSel('selMoney', moneySteps(moneyMax).map(v=>'$'+v.toLocaleString('de-DE')+',-'), 'Geldstrafe', 'keine');
+
+  // Strike / Kündigung checkboxes
+  if(hasStrike||hasFire){
+    const g=document.createElement('div');
+    g.className='pen-group';
+    g.style.justifyContent='flex-end';
+    g.style.gap='8px';
+    if(hasStrike) g.innerHTML+=`<label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text);"><input type="checkbox" id="chkStrike" checked style="width:auto;"> Strike verhängen</label>`;
+    if(hasFire)   g.innerHTML+=`<label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text);"><input type="checkbox" id="chkFire" style="width:auto;"> Kündigung</label>`;
+    rows.appendChild(g);
+  }
+
+  panel.classList.add('show');
+}
+
+function closePenalty(){
+  document.getElementById('penPanel').classList.remove('show');
+}
+
+// ── GENERATE ─────────────────────────────────────────────────────────────────
+function generate() {
+  const ping  = document.getElementById('pingInput').value.trim();
+  const name  = document.getElementById('nameInput').value.trim()||'Name';
+  const rank  = document.getElementById('rankSelect').value||'I.U. Recruit';
+  const role  = document.getElementById('roleInput').value.trim();
+  const selV  = [...sel].map(i=>V[i]);
+
+  // collect chosen penalties
+  const penLines=[];
+  const get=id=>{const el=document.getElementById(id);return el?el.value:'';}
+  if(get('selHL'))   penLines.push(get('selHL'));
+  if(get('selNG'))   penLines.push(get('selNG'));
+  if(get('selLob'))  penLines.push(get('selLob'));
+  if(get('selMoney'))penLines.push(get('selMoney'));
+
+  // specials
+  selV.forEach(v=>{if(v.special)penLines.push(v.special);});
+
+  const strike = document.getElementById('chkStrike');
+  const fire   = document.getElementById('chkFire');
+  if(strike&&strike.checked) penLines.push('1x Strike');
+  if(fire&&fire.checked)     penLines.push('Kündigung');
+
+  if(penLines.length===0){alert('Bitte mindestens eine Strafe auswählen.');return;}
+
+  const hasWork = !!(get('selHL')||get('selNG')||get('selLob'));
+  const pingStr = ping ? `<@${ping}>` : '<@MitarbeiterPing>';
+
+  // Build plain text exactly as requested
+  let out = `Sehr geehrter ${pingStr},\n`;
+  out += `\n`;
+  out += `Ihnen wurde eine Sanktion in Folge vorliegender Beweise ausgestellt.\n`;
+  out += `\n`;
+  out += `Verstoß:\n`;
+  selV.forEach(v=>{ out+=`> - ${v.num} | ${v.text}\n`; });
+  out += `\nStrafe:\n`;
+  penLines.forEach(l=>{ out+=`> - ${l}\n`; });
+  out += `\nSollte die Sanktion innerhalb **48h** nicht beglichen sein, muss mit weiteren Schritten gerechnet werden.\n`;
+  if(hasWork) out+=`Bis sie die Sanktion abgeleistet haben (bei HL, NG-Runden, Lobbyarbeit) erhalten sie **Rang 2**. Achten sie beim Abarbeiten auf eine gültige verwertbare Bodycam!\n`;
+  out += `In Sanktionen wird **NICHT** unnötig kommentiert.\n`;
+  out += `\n`;
+  out += `Mit freundlichen Grüßen,\n`;
+  out += `${name}\n`;
+  out += `-# Intelligence Unit\n`;
+  out += `-# I.U. ${rank}`;
+  if(role) out+=`\n-# ${role}`;
+
+  plainOut = out;
+
+  // Show in preview as plain text box
+  const box=document.createElement('div');
+  box.className='out-box';
+  box.textContent=out;
+  if(window._outFont) box.style.fontFamily=`'${window._outFont}',monospace`;
+  if(window._outSize) box.style.fontSize=window._outSize+'px';
+  if(window._outLH)   box.style.lineHeight=window._outLH;
+  document.getElementById('prevBody').innerHTML='';
+  document.getElementById('prevBody').appendChild(box);
+
+  closePenalty();
+}
+
+// ── COPY ─────────────────────────────────────────────────────────────────────
+function copyMsg(){
+  if(!plainOut){alert('Bitte zuerst generieren.');return;}
+  // Use textarea trick for maximum compatibility
+  const ta=document.createElement('textarea');
+  ta.value=plainOut;
+  ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);
+  ta.focus();ta.select();
+  try{document.execCommand('copy');}catch(e){}
+  document.body.removeChild(ta);
+  // Also try modern API
+  if(navigator.clipboard){navigator.clipboard.writeText(plainOut).catch(()=>{});}
+  const btn=document.getElementById('copyBtn');
+  btn.textContent='Kopiert ✓';btn.classList.add('ok');
+  setTimeout(()=>{btn.textContent='Kopieren';btn.classList.remove('ok');},2000);
+}
+
+// ── CLEAR ────────────────────────────────────────────────────────────────────
+function clearAll(){
+  sel.clear();plainOut='';
+  document.querySelectorAll('.vitem.sel').forEach(e=>e.classList.remove('sel'));
+  document.querySelector('#selCount span').textContent=0;
+  document.getElementById('prevBody').innerHTML=`<div class="empty"><div class="empty-icon">⚖</div><p>Verstöße auswählen und generieren</p></div>`;
+  closePenalty();
+}
+
+// ── DESIGN SETTINGS ───────────────────────────────────────────────────────────
+const themes = {
+  dark:    {bg:'#0a0c0f',panel:'#0f1217',panel2:'#13171e',border:'#1e2530',text:'#c8d0dc',dim:'#5a6577',bright:'#eaf0fa'},
+  navy:    {bg:'#0b0d1a',panel:'#111428',panel2:'#161c36',border:'#1e2a4a',text:'#a0b4d0',dim:'#4a5a7a',bright:'#d0e4fa'},
+  redark:  {bg:'#0f0808',panel:'#1a0e0e',panel2:'#200f0f',border:'#2e1515',text:'#d0b4b4',dim:'#6a4040',bright:'#f0dada'},
+  greenark:{bg:'#080f08',panel:'#0e1a0e',panel2:'#0f200f',border:'#152e15',text:'#b4d0b4',dim:'#406a40',bright:'#daf0da'},
+  light:   {bg:'#e8ecf0',panel:'#f0f2f5',panel2:'#ffffff',border:'#d0d4da',text:'#2a3040',dim:'#8090a8',bright:'#0a0c10'},
+};
+
+function setTheme(name, el) {
+  const t = themes[name];
+  if(!t) return;
+  const r = document.documentElement.style;
+  r.setProperty('--bg', t.bg);
+  r.setProperty('--panel', t.panel);
+  r.setProperty('--panel2', t.panel2);
+  r.setProperty('--border', t.border);
+  r.setProperty('--text', t.text);
+  r.setProperty('--dim', t.dim);
+  r.setProperty('--bright', t.bright);
+  document.querySelectorAll('.theme-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function setAccent(a1, a2, el) {
+  document.documentElement.style.setProperty('--accent', a1);
+  document.documentElement.style.setProperty('--accent2', a2);
+  document.querySelectorAll('.accent-dot').forEach(d=>d.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function setFont(f, el) {
+  document.querySelectorAll('.out-box').forEach(b=>b.style.fontFamily=`'${f}',monospace`);
+  // store for future boxes
+  window._outFont = f;
+  document.querySelectorAll('.font-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function setFontSize(v) {
+  document.documentElement.style.setProperty('--out-size', v+'px');
+  document.querySelectorAll('.out-box').forEach(b=>b.style.fontSize=v+'px');
+  document.getElementById('fontSizeVal').textContent=v+'px';
+  window._outSize = v;
+}
+
+function setLineH(v) {
+  const lh = (v/10).toFixed(1);
+  document.querySelectorAll('.out-box').forEach(b=>b.style.lineHeight=lh);
+  document.getElementById('lineHVal').textContent=lh;
+  window._outLH = lh;
+}
+
+// Patch generate to apply stored style to new boxes
+const _origGenerate = generate;
+// Override box creation to apply current design settings
+const _origCreate = document.createElement.bind(document);
+
+// ── SEARCH ───────────────────────────────────────────────────────────────────
+function filterList() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const sClear = document.getElementById('sClear');
+  const sIcon  = document.getElementById('sIcon');
+  sClear.style.display = q ? 'block' : 'none';
+  sIcon.style.display  = q ? 'none'  : 'block';
+
+  let anyVisible = false;
+  document.querySelectorAll('.vitem').forEach(el => {
+    const num  = el.querySelector('.vnum')?.textContent.toLowerCase() || '';
+    const txt  = el.querySelector('.vtxt')?.textContent.toLowerCase() || '';
+    const show = !q || num.includes(q) || txt.includes(q);
+    el.style.display = show ? '' : 'none';
+    if(show) anyVisible = true;
+  });
+
+  // Hide category headers if all children hidden
+  document.querySelectorAll('.cath').forEach(h => {
+    let next = h.nextElementSibling;
+    let hasVisible = false;
+    while(next && next.classList.contains('vitem')) {
+      if(next.style.display !== 'none') hasVisible = true;
+      next = next.nextElementSibling;
+    }
+    h.style.display = hasVisible ? '' : 'none';
+  });
+
+  // No-results message
+  let noRes = document.getElementById('noResults');
+  if(!noRes) {
+    noRes = document.createElement('div');
+    noRes.id = 'noResults';
+    noRes.className = 'no-results';
+    noRes.textContent = 'Keine Treffer gefunden';
+    document.getElementById('vlist').appendChild(noRes);
+  }
+  noRes.style.display = (!anyVisible && q) ? 'block' : 'none';
+}
+
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  filterList();
+}
+
+// ── RESIZE ───────────────────────────────────────────────────────────────────
+(function(){
+  const handle = document.getElementById('resizeHandle');
+  const left   = document.getElementById('leftPanel');
+  const app    = document.querySelector('.app');
+  let dragging = false, startX = 0, startW = 0;
+
+  handle.addEventListener('mousedown', e => {
+    dragging = true;
+    startX = e.clientX;
+    startW = left.getBoundingClientRect().width;
+    handle.classList.add('dragging');
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', e => {
+    if(!dragging) return;
+    const newW = Math.max(280, Math.min(window.innerWidth - 300, startW + (e.clientX - startX)));
+    app.style.gridTemplateColumns = `${newW}px 5px 1fr`;
+  });
+
+  document.addEventListener('mouseup', () => {
+    if(!dragging) return;
+    dragging = false;
+    handle.classList.remove('dragging');
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+  });
+
+  // Touch support
+  handle.addEventListener('touchstart', e => {
+    dragging = true;
+    startX = e.touches[0].clientX;
+    startW = left.getBoundingClientRect().width;
+    handle.classList.add('dragging');
+    e.preventDefault();
+  }, {passive:false});
+
+  document.addEventListener('touchmove', e => {
+    if(!dragging) return;
+    const newW = Math.max(280, Math.min(window.innerWidth - 300, startW + (e.touches[0].clientX - startX)));
+    app.style.gridTemplateColumns = `${newW}px 5px 1fr`;
+  });
+
+  document.addEventListener('touchend', () => {
+    dragging = false;
+    handle.classList.remove('dragging');
+  });
+})();
+
+buildList();
+</script>
+</body>
+</html>
